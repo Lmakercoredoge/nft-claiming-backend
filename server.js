@@ -295,3 +295,54 @@ app.listen(PORT, () => {
   console.log('✨ Ready to process claims with DB!');
   console.log('');
 });
+
+// NFT 컬렉션 자동 초기화 함수
+async function initializeNFTCollections() {
+  const envCollections = process.env.NFT_COLLECTION_ADDRESSES;
+  if (!envCollections) {
+    console.log('⚠️  NFT_COLLECTION_ADDRESSES 환경 변수가 없습니다.');
+    return;
+  }
+
+  const addresses = envCollections.split(',').map(addr => addr.trim());
+  
+  for (const address of addresses) {
+    try {
+      const collections = await db.getNFTCollections();
+      const existing = collections.find(c => c.address === address || c.hash === address);
+      
+      if (!existing) {
+        await db.addNFTCollection({
+          hash: address,
+          address: address,
+          name: 'MongMong Collection',
+          verifyMethod: 'collection',
+          enabled: true,
+          rewardAmount: 50000
+        });
+        console.log('✅ NFT 컬렉션 자동 추가:', address);
+      }
+    } catch (error) {
+      console.error('❌ NFT 컬렉션 추가 실패:', error.message);
+    }
+  }
+}
+
+// 서버 시작
+app.listen(PORT, async () => {
+  console.log('');
+  console.log('🚀 NFT Claiming Backend Server Started!');
+  console.log('═══════════════════════════════════════');
+  console.log(`📡 Server: http://localhost:${PORT}`);
+  console.log(`🔧 Admin: http://localhost:${PORT}/admin.html`);
+  console.log(`🌐 Network: ${network}`);
+  console.log(`💰 Treasury: ${treasuryKeypair?.publicKey.toString()}`);
+  console.log(`🪙 Token: ${TOKEN_MINT.toString()}`);
+  console.log('═══════════════════════════════════════');
+  
+  // NFT 컬렉션 초기화
+  await initializeNFTCollections();
+  
+  console.log('✨ Ready to process claims with DB!');
+  console.log('');
+});
